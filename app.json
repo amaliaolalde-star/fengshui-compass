@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Antes de mover nada",
+    "slug": "before-moving-anything",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}

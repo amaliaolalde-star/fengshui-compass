@@ -1,0 +1,376 @@
+import { StatusBar } from "expo-status-bar";
+import React, { useMemo, useRef, useState } from "react";
+import {
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Swiper from "react-native-deck-swiper";
+
+type Screen = "home" | "cards";
+type Intention = "Calma" | "Claridad" | "Energía";
+
+type Card = {
+  id: string;
+  title: string;
+  body: string;
+  micro: string;
+};
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>("home");
+  const [intention, setIntention] = useState<Intention | null>(null);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar style="dark" />
+
+      {screen === "home" ? (
+        <HomeScreen
+          intention={intention}
+          onSelectIntention={setIntention}
+          onStart={() => setScreen("cards")}
+        />
+      ) : (
+        <CardsScreen intention={intention} onBack={() => setScreen("home")} />
+      )}
+    </SafeAreaView>
+  );
+}
+
+function HomeScreen({
+  intention,
+  onSelectIntention,
+  onStart,
+}: {
+  intention: Intention | null;
+  onSelectIntention: (i: Intention) => void;
+  onStart: () => void;
+}) {
+  const pills: Intention[] = useMemo(() => ["Calma", "Claridad", "Energía"], []);
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Antes de mover nada</Text>
+        <Text style={styles.subtitle}>
+          Antes de mover, respira. Observa. El espacio también habla.
+        </Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Primer vistazo</Text>
+        <Text style={styles.cardText}>Elige una intención para hoy:</Text>
+
+        <View style={styles.pillsRow}>
+          {pills.map((p) => {
+            const active = intention === p;
+            return (
+              <Pressable
+                key={p}
+                onPress={() => onSelectIntention(p)}
+                style={[styles.pill, active && styles.pillActive]}
+              >
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                  {p}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <Pressable style={styles.button} onPress={onStart}>
+        <Text style={styles.buttonText}>Comenzar</Text>
+      </Pressable>
+
+      <Text style={styles.footer}>
+        Sin dogma. Sin prisa. Solo conciencia aplicada.
+      </Text>
+    </View>
+  );
+}
+
+function CardsScreen({
+  intention,
+  onBack,
+}: {
+  intention: Intention | null;
+  onBack: () => void;
+}) {
+  const cards: Card[] = useMemo(
+    () => [
+      {
+        id: "pause",
+        title: "1) Detente 10 segundos",
+        body: "Sin mover nada, mira tu espacio. ¿Qué zona te llama primero?",
+        micro: "Micro-acto: solo nómbrala en voz baja. Eso ya ordena la mente.",
+      },
+      {
+        id: "breathe",
+        title: "2) Respira",
+        body: "Inhala lento… exhala más lento. ¿Tu cuerpo se relaja o se tensa?",
+        micro: "Micro-acto: suelta hombros y mandíbula al exhalar.",
+      },
+      {
+        id: "one",
+        title: "3) Un solo movimiento",
+        body: "Elige una acción mínima con intención. Solo una.",
+        micro: "Ejemplos: abrir una ventana, enderezar un objeto, retirar un estorbo.",
+      },
+    ],
+    []
+  );
+
+  const total = cards.length;
+  const [index, setIndex] = useState(0);
+
+  // Ref para controlar botones (prev/next)
+ const swiperRef = useRef<any>(null);
+
+  const canPrev = index > 0;
+  const canNext = index < total - 1;
+
+const goPrev = () => {
+  if (!canPrev) return;
+  setIndex((v) => Math.max(0, v - 1));
+};
+const goNext = () => {
+  if (!canNext) {
+    onBack();
+    return;
+  }
+  setIndex((v) => Math.min(total - 1, v + 1));
+};
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.topRow}>
+        <Pressable onPress={onBack} style={styles.backBtn}>
+          <Text style={styles.backText}>← Inicio</Text>
+        </Pressable>
+
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>
+            {Math.min(index + 1, total)}/{total}
+          </Text>
+        </View>
+      </View>
+
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        <Swiper
+        ..key={swiper-${index}}
+          ref={swiperRef}
+          cards={cards}
+          cardIndex={index}
+..........onSwiped={(i: number) => setIndex(Math.min(total - 1, i + 1))}
+          onSwipedAll={onBack}
+          backgroundColor="transparent"
+          cardHorizontalMargin={0}
+          stackSize={2}
+          stackSeparation={12}
+          disableTopSwipe
+          disableBottomSwipe
+          verticalSwipe={false}
+          renderCard={(c) => {
+            if (!c) return <View />;
+            return (
+              <View style={styles.cardLarge}>
+                <Text style={styles.cardTitle}>Check-in del espacio</Text>
+
+                <Text style={styles.cardText}>
+                  Intención:{" "}
+                  <Text style={styles.inlineStrong}>
+                    {intention ?? "sin elegir"}
+                  </Text>
+                </Text>
+
+                <View style={styles.divider} />
+
+                <Text style={styles.stepTitle}>{c.title}</Text>
+                <Text style={styles.stepBody}>{c.body}</Text>
+
+                <View style={styles.microBox}>
+                  <Text style={styles.microTitle}>Micro-acto</Text>
+                  <Text style={styles.microText}>{c.micro}</Text>
+                </View>
+
+                <Text style={[styles.footer, { marginTop: 14 }]}>
+                  Desliza para continuar →
+                </Text>
+              </View>
+            );
+          }}
+        />
+      </View>
+
+      <View style={styles.navRow}>
+        <Pressable
+          onPress={goPrev}
+          style={[styles.navBtn, !canPrev && styles.navBtnDisabled]}
+        >
+          <Text style={[styles.navText, !canPrev && styles.navTextDisabled]}>
+            Anterior
+          </Text>
+        </Pressable>
+
+        <Pressable onPress={goNext} style={styles.navBtnPrimary}>
+          <Text style={styles.navTextPrimary}>
+            {canNext ? "Siguiente" : "Terminar"}
+          </Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.footer}>
+        Hoy no buscamos perfección: buscamos dirección.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#F4F7F5" },
+  container: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 24,
+    justifyContent: "space-between",
+  },
+
+  header: { marginTop: 12 },
+title: {
+  fontSize: 34,
+  fontWeight: '700',
+  letterSpacing: 0.5,
+  lineHeight: 40,
+  textAlign: 'center',
+  marginTop: 10,
+  marginBottom: 6,
+},
+  subtitle: { marginTop: 10, fontSize: 16, lineHeight: 22, color: "#5C6F66" },
+
+  topRow: {
+    marginTop: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  backBtn: { paddingVertical: 8, paddingHorizontal: 10 },
+  backText: { color: "#2E3A34", fontSize: 14, fontWeight: "800" },
+
+  badge: {
+    borderWidth: 1,
+    borderColor: "#D7E3DC",
+    backgroundColor: "#FFFFFF",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  badgeText: { color: "#2E3A34", fontSize: 12, fontWeight: "900" },
+
+  card: {
+    backgroundColor: "white",
+    borderRadius: 18,
+    padding: 18,
+    shadowColor: "black",
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
+  },
+  cardLarge: {
+    backgroundColor: "white",
+    borderRadius: 18,
+    padding: 18,
+    shadowColor: "black",
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
+  },
+
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#2E3A34",
+    marginBottom: 6,
+  },
+  cardText: { fontSize: 14, lineHeight: 20, color: "#5C6F66", marginBottom: 10 },
+  inlineStrong: { color: "#2E3A34", fontWeight: "900" },
+
+  divider: { height: 1, backgroundColor: "#EEF3F0", marginVertical: 12 },
+
+  stepTitle: { fontSize: 16, fontWeight: "900", color: "#2E3A34", marginBottom: 6 },
+  stepBody: { fontSize: 14, lineHeight: 20, color: "#5C6F66" },
+
+  microBox: {
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: "#D7E3DC",
+    backgroundColor: "#F1F6F3",
+    padding: 12,
+    borderRadius: 14,
+  },
+  microTitle: { fontSize: 12, fontWeight: "900", color: "#2E3A34", marginBottom: 6 },
+  microText: { fontSize: 13, lineHeight: 19, color: "#2E3A34" },
+
+  pillsRow: { flexDirection: "row", gap: 10, flexWrap: "wrap" },
+  pill: {
+    borderWidth: 1,
+    borderColor: "#D7E3DC",
+    backgroundColor: "#F1F6F3",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+  },
+  pillActive: { backgroundColor: "#2E3A34", borderColor: "#2E3A34" },
+  pillText: { color: "#2E3A34", fontSize: 14, fontWeight: "700" },
+  pillTextActive: { color: "white" },
+
+  button: {
+    backgroundColor: "#6B8F71",
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  buttonText: { color: "white", fontSize: 16, fontWeight: "800", letterSpacing: 0.2 },
+
+  navRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  navBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#D7E3DC",
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+    backgroundColor: "transparent",
+  },
+  navBtnDisabled: { opacity: 0.5 },
+  navText: { color: "#2E3A34", fontSize: 14, fontWeight: "900" },
+  navTextDisabled: { color: "#2E3A34" },
+
+  navBtnPrimary: {
+    flex: 1,
+    backgroundColor: "#2E3A34",
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  navTextPrimary: { color: "white", fontSize: 14, fontWeight: "900" },
+
+  footer: { textAlign: "center", color: "#7A8C84", fontSize: 12 },
+});
+r
+grep -R -n "<Swiper" src
+
+exit
+
+r
+
